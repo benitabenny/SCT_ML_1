@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Property Intelligence Studio</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: white;
+            text-align: center;
+            padding: 40px;
+        }
+
+        h1 {
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+
+        .container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            align-items: center;
+        }
+        .tagline {
+            font-size: 18px;
+            font-weight: 400;
+            margin-top: -10px;
+            margin-bottom: 30px;
+            background: linear-gradient(to right, #ff7e5f, #feb47b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            border-radius: 15px;
+            padding: 25px;
+            width: 80%;
+            max-width: 900px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        input {
+            padding: 12px;
+            margin: 10px;
+            border-radius: 8px;
+            border: none;
+            outline: none;
+            width: 180px;
+        }
+
+        button {
+            padding: 12px 25px;
+            border-radius: 8px;
+            border: none;
+            background: linear-gradient(to right, #ff7e5f, #feb47b);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+        }
+
+        .result {
+            margin-top: 20px;
+            font-size: 22px;
+            font-weight: 500;
+        }
+
+        .scenario-grid {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .mini-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            width: 200px;
+        }
+
+        .scenario-result {
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>🏡 HomeScope </h1>
+    <h2 class="tagline">Smarter Insights for Property Decisions</h2>
+
+    <div class="container">
+
+        <!-- 🔹 Prediction Card -->
+        <div class="card">
+            <h2>📊 Single Property Prediction</h2>
+
+            <form action="/predict" method="post">
+                <input type="number" name="sqft" placeholder="Square Feet" required>
+                <input type="number" name="bedrooms" placeholder="Bedrooms" required>
+                <input type="number" name="bathrooms" placeholder="Bathrooms" required>
+                <br>
+                <button type="submit">Predict Price</button>
+            </form>
+
+            <!-- Result -->
+            <div class="result">
+                {{ prediction_text }}
+            </div>
+
+            <!-- 📈 Graph -->
+            {% if sizes %}
+            <div style="margin-top: 30px;">
+                <h3>📈 Price Trend</h3>
+                <canvas id="priceChart"></canvas>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- 🔹 Scenario Analysis -->
+        <div class="card">
+            <h2>🧪 Scenario Analysis</h2>
+
+            <form action="/scenario" method="post">
+
+                <div class="scenario-grid">
+
+                    <!-- Property 1 -->
+                    <div class="mini-card">
+                        <h4>Property 1</h4>
+                        <input type="number" name="sqft1" placeholder="Area"><br>
+                        <input type="number" name="bed1" placeholder="Beds"><br>
+                        <input type="number" name="bath1" placeholder="Baths">
+                    </div>
+
+                    <!-- Property 2 -->
+                    <div class="mini-card">
+                        <h4>Property 2</h4>
+                        <input type="number" name="sqft2" placeholder="Area"><br>
+                        <input type="number" name="bed2" placeholder="Beds"><br>
+                        <input type="number" name="bath2" placeholder="Baths">
+                    </div>
+
+                    <!-- Property 3 -->
+                    <div class="mini-card">
+                        <h4>Property 3</h4>
+                        <input type="number" name="sqft3" placeholder="Area"><br>
+                        <input type="number" name="bed3" placeholder="Beds"><br>
+                        <input type="number" name="bath3" placeholder="Baths">
+                    </div>
+
+                </div>
+
+                <br>
+                <button type="submit">Run Analysis</button>
+            </form>
+
+            <!-- Scenario Results in Boxes -->
+            <div class="scenario-result">
+                {% if scenario_results %}
+                    <div class="scenario-grid">
+                        {% for r in scenario_results %}
+                            <div class="mini-card">
+                                <h4>🏠 Property</h4>
+                                <p>{{ r.area }} sqft</p>
+                                <p>{{ r.bed }} Beds</p>
+                                <p>{{ r.bath }} Baths</p>
+                                <h3>{{ r.price }}</h3>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- 📊 Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    {% if sizes %}
+    <script>
+        const ctx = document.getElementById('priceChart').getContext('2d');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: {{ sizes | tojson }},
+                datasets: [{
+                    label: 'Price vs Area',
+                    data: {{ prices | tojson }},
+                    borderWidth: 2,
+                    tension: 0.3
+                }]
+            },
+            options: {
+                scales: {
+                    x: {
+                        title: {
+                            display: true,
+                            text: 'Square Feet'
+                        }
+                    },
+                    y: {
+                        title: {
+                            display: true,
+                            text: 'Price ($)'
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+    {% endif %}
+
+</body>
+</html>
